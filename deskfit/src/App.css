@@ -1,0 +1,290 @@
+:root {
+  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+  color: #10212a;
+  background: radial-gradient(circle at top left, #e8f8ff 0%, #f4f7ea 45%, #f7efe2 100%);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body,
+#root {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.loading-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  font-size: 1.25rem;
+}
+
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: linear-gradient(180deg, #133742 0%, #204f5c 100%);
+  color: #f7fff9;
+  padding: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.sidebar h1 {
+  margin: 0 0 1rem;
+}
+
+.sidebar button {
+  text-align: left;
+  border: 1px solid #5ea5b9;
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  padding: 0.7rem;
+  cursor: pointer;
+}
+
+.sidebar button.active {
+  background: #d4f3ff;
+  color: #113843;
+  border-color: #d4f3ff;
+}
+
+.content-panel {
+  padding: 1.4rem;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) 1fr;
+  gap: 1rem;
+}
+
+.card {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #c7d8df;
+  border-radius: 14px;
+  padding: 1rem;
+}
+
+input,
+select,
+textarea,
+button {
+  font: inherit;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  padding: 0.55rem;
+  border-radius: 10px;
+  border: 1px solid #9db6c1;
+  margin-top: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+button {
+  border: 1px solid #5d8290;
+  border-radius: 10px;
+  background: #e7f4fa;
+  color: #14313c;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+}
+
+.schedule-block {
+  padding: 0.6rem;
+  border: 1px dashed #9db6c1;
+  border-radius: 10px;
+  margin-bottom: 0.8rem;
+}
+
+.schedule-time-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8rem;
+}
+
+.day-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.day-chip {
+  padding: 0.45rem 0;
+  background: #eff5f8;
+}
+
+.day-chip.active {
+  background: #d28f34;
+  border-color: #d28f34;
+  color: #fff;
+}
+
+.action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.exercise-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.exercise-item {
+  border: 1px solid #cedce1;
+  border-radius: 10px;
+  padding: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.exercise-item h4,
+.exercise-item p {
+  margin: 0 0 0.3rem;
+}
+
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 0.9rem;
+}
+
+.metric-card {
+  background: #fff7e9;
+  border: 1px solid #f2cb93;
+  border-radius: 12px;
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.metric-card strong {
+  font-size: 1.35rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.55rem;
+  border-bottom: 1px solid #dae6eb;
+  text-align: left;
+}
+
+.settings-card {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.switch-row input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.alert-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+
+.alert-screen.small {
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.alert-screen.fullscreen {
+  background: rgba(0, 0, 0, 0.68);
+}
+
+.alert-card {
+  width: min(95vw, 680px);
+  background: #fff9ef;
+  border: 2px solid #dfb36b;
+  border-radius: 16px;
+  padding: 1.2rem;
+  text-align: center;
+}
+
+.alert-card h2 {
+  margin-top: 0;
+  font-size: 1.7rem;
+}
+
+.alert-card p {
+  font-size: 1.05rem;
+}
+
+.alert-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.8rem;
+  margin-top: 1rem;
+}
+
+.alert-actions .done {
+  background: #2f944f;
+  border-color: #2f944f;
+  color: #fff;
+}
+
+.alert-actions .snooze {
+  background: #286fb8;
+  border-color: #286fb8;
+  color: #fff;
+}
+
+.alert-actions .dismiss {
+  background: #b23f31;
+  border-color: #b23f31;
+  color: #fff;
+}
+
+@media (max-width: 940px) {
+  .dashboard-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    flex-direction: row;
+    align-items: center;
+    overflow-x: auto;
+  }
+
+  .split {
+    grid-template-columns: 1fr;
+  }
+
+  .metric-strip {
+    grid-template-columns: 1fr;
+  }
+
+  .alert-actions {
+    flex-direction: column;
+  }
+}
