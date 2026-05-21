@@ -2,12 +2,24 @@ import type { AnalyticsResponse } from "../types";
 
 interface AnalyticsScreenProps {
   analytics: AnalyticsResponse;
+  refreshing: boolean;
+  onRefresh: () => void;
 }
 
-export function AnalyticsScreen({ analytics }: AnalyticsScreenProps) {
+export function AnalyticsScreen({ analytics, refreshing, onRefresh }: AnalyticsScreenProps) {
   return (
     <section className="space-y-5">
-      <h2 className="text-2xl font-bold text-slate-900">History and Analytics</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-2xl font-bold text-slate-900">History and Analytics</h2>
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={refreshing}
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </button>
+      </div>
       <div className="grid gap-3 md:grid-cols-3">
         <article className="rounded-xl border border-orange-300 bg-orange-50 p-4">
           <p className="text-sm font-medium text-amber-900">Weekly Completion Rate</p>

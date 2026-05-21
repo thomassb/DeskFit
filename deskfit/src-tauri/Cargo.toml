@@ -1,7 +1,7 @@
 [package]
 name = "deskfit"
 version = "0.1.0"
-description = "A Tauri App"
+description = "DeskFit is a Windows desktop exercise reminder app. It runs in the system tray, schedules recurring exercise reminders, shows either a small toast or a fullscreen interruption overlay, and tracks completion history locally."
 authors = ["you"]
 edition = "2021"
 
@@ -29,7 +29,9 @@ uuid = { version = "1", features = ["v4"] }
 rodio = { version = "0.22", features = ["playback"] }
 log = "0.4"
 env_logger = "0.11"
+raw-window-handle = "0.6"
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.56"
+windows = { version = "0.58", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 

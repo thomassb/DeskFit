@@ -56,6 +56,10 @@ export async function setPauseMode(mode: PauseMode): Promise<PauseState> {
   return invoke("set_pause_mode", { mode });
 }
 
+export async function resetAnalyticsHistory(): Promise<void> {
+  return invoke("reset_analytics_history");
+}
+
 export async function playAlertSound(): Promise<void> {
   return invoke("play_alert_sound");
 }

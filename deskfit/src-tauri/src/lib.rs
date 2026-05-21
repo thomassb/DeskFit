@@ -10,6 +10,12 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use uuid::Uuid;
 
+#[cfg(windows)]
+use {
+    std::os::raw::c_void, windows::Win32::Foundation::HWND,
+    windows::Win32::UI::WindowsAndMessaging::SetWindowDisplayAffinity,
+};
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Exercise {
@@ -365,12 +371,138 @@ fn open_main_dashboard(app: &AppHandle) {
     }
 }
 
+/// Excludes a window from screen captures (Teams, Zoom, Discord, Snipping Tool, etc.)
+/// This uses SetWindowDisplayAffinity with WDA_EXCLUDEFROMCAPTURE on Windows 10 2004+
+#[cfg(windows)]
+fn set_window_capture_exclusion(hwnd: *mut c_void) {
+    use windows::Win32::UI::WindowsAndMessaging::WDA_EXCLUDEFROMCAPTURE;
+
+    let hwnd = HWND(hwnd);
+
+    // Safety: We're calling a Windows API with a valid HWND pointer
+    unsafe {
+        let _ = SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE);
+    }
+}
+
+#[cfg(not(windows))]
+fn set_window_capture_exclusion(_hwnd: *mut c_void) {
+    // No-op on non-Windows platforms
+}
+
 fn place_small_alert_window(window: &tauri::WebviewWindow, app: &AppHandle) {
     if let Ok(Some(monitor)) = app.primary_monitor() {
         let size = monitor.size();
         let x = (size.width as f64 - 440.0).max(0.0);
         let y = (size.height as f64 - 250.0).max(0.0);
         let _ = window.set_position(tauri::LogicalPosition::new(x, y));
+    }
+}
+
+fn next_due_for_exercise(exercise: &Exercise, now: DateTime<Local>) -> Option<DateTime<Local>> {
+    if !exercise.enabled {
+        return None;
+    }
+
+    let mut next_due: Option<DateTime<Local>> = None;
+    let base_weekday = now.weekday().num_days_from_sunday();
+
+    for day_offset in 0..8_i64 {
+        let weekday = (base_weekday + day_offset as u32) % 7;
+        let date = now.date_naive() + Duration::days(day_offset);
+
+        for schedule in &exercise.schedules {
+            if !schedule.days.contains(&weekday) {
+                continue;
+            }
+
+            let Some(naive_dt) = date.and_hms_opt(schedule.hour, schedule.minute, 0) else {
+                continue;
+            };
+
+            let local = Local.from_local_datetime(&naive_dt);
+            let candidate = local
+                .single()
+                .or_else(|| local.earliest())
+                .or_else(|| local.latest());
+
+            if let Some(dt) = candidate {
+                if dt < now {
+                    continue;
+                }
+                next_due = Some(match next_due {
+                    Some(current) if current <= dt => current,
+                    _ => dt,
+                });
+            }
+        }
+    }
+
+    next_due
+}
+
+fn format_duration_until(next: DateTime<Local>, now: DateTime<Local>) -> String {
+    let seconds = (next - now).num_seconds().max(0);
+    if seconds < 60 {
+        return String::from("less than a minute");
+    }
+
+    let total_minutes = seconds / 60;
+    let hours = total_minutes / 60;
+    let minutes = total_minutes % 60;
+
+    if hours == 0 {
+        return format!("{minutes}m");
+    }
+    if minutes == 0 {
+        return format!("{hours}h");
+    }
+    format!("{hours}h {minutes}m")
+}
+
+fn compute_tray_tooltip(state: &AppState) -> String {
+    let now = Local::now();
+
+    if let Ok(pause) = state.pause.lock() {
+        if should_pause(&pause) {
+            return String::from("DeskFit\nReminders are paused");
+        }
+    }
+
+    let exercises = {
+        let Ok(conn) = state.db.lock() else {
+            return String::from("DeskFit");
+        };
+        match get_all_exercises(&conn) {
+            Ok(v) => v,
+            Err(_) => return String::from("DeskFit"),
+        }
+    };
+
+    let mut next_item: Option<(String, DateTime<Local>)> = None;
+    for exercise in exercises {
+        if let Some(next_due) = next_due_for_exercise(&exercise, now) {
+            match &next_item {
+                Some((_, current_due)) if *current_due <= next_due => {}
+                _ => {
+                    next_item = Some((exercise.name.clone(), next_due));
+                }
+            }
+        }
+    }
+
+    if let Some((name, due)) = next_item {
+        let until = format_duration_until(due, now);
+        return format!("Next exercise: {name}\nIn: {until}");
+    }
+
+    String::from("DeskFit\nNo scheduled exercises")
+}
+
+fn update_tray_tooltip(app: &AppHandle, state: &AppState) {
+    if let Some(tray) = app.tray_by_id("deskfit_tray") {
+        let tooltip = compute_tray_tooltip(state);
+        let _ = tray.set_tooltip(Some(&tooltip));
     }
 }
 
@@ -432,6 +564,18 @@ fn trigger_alert_window(
     if let Ok(window) = builder.build() {
         if label == "alert_small" {
             place_small_alert_window(&window, app);
+        } else {
+            // Exclude fullscreen alert window from screen captures (Teams, Zoom, Discord, etc.)
+            #[cfg(windows)]
+            {
+                use raw_window_handle::HasWindowHandle;
+                if let Ok(handle) = window.window_handle() {
+                    if let raw_window_handle::RawWindowHandle::Win32(win32_handle) = handle.as_raw()
+                    {
+                        set_window_capture_exclusion(win32_handle.hwnd.get() as *mut c_void);
+                    }
+                }
+            }
         }
         let _ = app.emit("deskfit://alert-fired", payload);
     }
@@ -440,6 +584,8 @@ fn trigger_alert_window(
 fn run_scheduler(app: AppHandle, state: AppState) {
     std::thread::spawn(move || loop {
         std::thread::sleep(StdDuration::from_secs(30));
+
+        update_tray_tooltip(&app, &state);
 
         let pause_snapshot = {
             match state.pause.lock() {
@@ -713,6 +859,16 @@ fn get_current_alert(state: tauri::State<AppState>, label: String) -> Option<Ale
             .and_then(|g| g.clone());
     }
     None
+}
+#[tauri::command]
+fn reset_analytics_history(state: tauri::State<AppState>) -> Result<(), String> {
+    let conn = state
+        .db
+        .lock()
+        .map_err(|_| String::from("database lock poisoned"))?;
+    conn.execute("DELETE FROM exercise_logs", [])
+        .map_err(|e| format!("failed resetting analytics/history logs: {e}"))?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -991,12 +1147,13 @@ fn setup_tray(app: &AppHandle) -> Result<(), String> {
     let tray_menu = Menu::with_items(app, &[&open_item, &pause_submenu, &separator, &exit_item])
         .map_err(|e| format!("failed creating tray menu: {e}"))?;
 
-    TrayIconBuilder::new()
+    TrayIconBuilder::with_id("deskfit_tray")
         .icon(
             app.default_window_icon()
                 .ok_or_else(|| String::from("default window icon not available"))?
                 .clone(),
         )
+        .tooltip("DeskFit")
         .menu(&tray_menu)
         .on_menu_event(|app_handle, event| {
             let app = app_handle.clone();
@@ -1061,6 +1218,7 @@ pub fn run() {
             setup_tray(&app_handle)?;
 
             app.manage(state.clone());
+            update_tray_tooltip(&app_handle, &state);
             run_scheduler(app_handle, state);
 
             Ok(())
@@ -1087,6 +1245,7 @@ pub fn run() {
             record_outcome,
             get_current_alert,
             set_pause_mode,
+            reset_analytics_history,
             get_settings,
             set_global_alert_type,
             set_start_on_startup,
