@@ -787,8 +787,18 @@ fn delete_exercise(state: tauri::State<AppState>, id: String) -> Result<(), Stri
         .db
         .lock()
         .map_err(|_| String::from("database lock poisoned"))?;
+    
+    // First delete all exercise logs for this exercise (due to foreign key constraint)
+    conn.execute(
+        "DELETE FROM exercise_logs WHERE exercise_id = ?1",
+        params![id],
+    )
+    .map_err(|e| format!("failed deleting exercise logs: {e}"))?;
+    
+    // Then delete the exercise itself
     conn.execute("DELETE FROM exercises WHERE id = ?1", params![id])
         .map_err(|e| format!("failed deleting exercise: {e}"))?;
+    
     Ok(())
 }
 
